@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio Transcribe — Form Fill Prototype</title>
+<style>
+  :root {
+    /* AxisCare tokens */
+    --color-brand-50:#effaff; --color-brand-100:#daf3ff; --color-brand-200:#beebff;
+    --color-brand-300:#91dfff; --color-brand-400:#5ecbfc; --color-brand-500:#38aff9;
+    --color-brand-600:#2293ee; --color-brand-700:#1976d2; --color-brand-800:#1c63b1;
+    --color-brand-900:#1c548c; --color-brand-950:#042f4c;
+
+    --color-neutral-50:#f4f6f7; --color-neutral-100:#e2e8eb; --color-neutral-200:#c9d4d8;
+    --color-neutral-300:#a3b5bd; --color-neutral-400:#6c8693; --color-neutral-500:#5b737f;
+    --color-neutral-600:#4e606c; --color-neutral-700:#43515b; --color-neutral-800:#3c454e;
+    --color-neutral-900:#363d43; --color-neutral-950:#21262b;
+
+    --color-success-50:#f3faf3; --color-success-500:#49b64e; --color-success-700:#2a6b2d;
+    --color-danger-50:#fdf3f3; --color-danger-600:#d3302f;
+
+    /* Figma-only teal, used for the app chrome to match screenshots */
+    --color-teal-500:#1f92bb; --color-teal-700:#1e6080; --color-teal-800:#215069; --color-teal-900:#1f435a;
+
+    --r-md:8px; --r-lg:10px; --r-xl:12px; --r-full:9999px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--color-neutral-100);
+    color: var(--color-neutral-900);
+  }
+  .page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    padding: 32px 16px 64px;
+  }
+
+  /* ---- intro card ---- */
+  .proto-intro {
+    background: white;
+    border-radius: var(--r-xl);
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(33,38,43,0.10), 0 1px 2px rgba(33,38,43,0.06);
+    max-width: 620px;
+    width: 100%;
+    color: var(--color-neutral-700);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .proto-intro .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--color-brand-700); margin-bottom: 6px;
+  }
+  .proto-intro h2 { font-size: 18px; margin: 0 0 6px; color: var(--color-neutral-900); font-weight: 600; }
+  .proto-intro p { margin: 0 0 14px; }
+  .proto-intro h3 { font-size: 13px; font-weight: 600; color: var(--color-neutral-900); margin: 14px 0 6px; }
+  .proto-intro ul, .proto-intro ol { margin: 0 0 12px; padding-left: 20px; }
+  .proto-intro li { margin-bottom: 4px; }
+  .proto-intro .feedback {
+    background: var(--color-brand-50); border-radius: var(--r-md); padding: 10px 14px;
+    margin-top: 10px; font-size: 13px; color: var(--color-brand-900);
+  }
+  .proto-intro .copy-diff {
+    background: var(--color-neutral-50); border-radius: var(--r-md); padding: 12px 14px;
+    margin-top: 10px; font-size: 12.5px;
+  }
+  .proto-intro .copy-diff table { border-collapse: collapse; width: 100%; }
+  .proto-intro .copy-diff th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-neutral-500); padding: 2px 8px 6px 0; }
+  .proto-intro .copy-diff td { padding: 5px 8px 5px 0; vertical-align: top; border-top: 1px solid var(--color-neutral-100); }
+  .proto-intro .old { color: var(--color-danger-600); text-decoration: line-through; opacity: .75; }
+  .proto-intro .new { color: var(--color-success-700); font-weight: 500; }
+
+  /* ---- phone shell ---- */
+  .phone {
+    width: 390px;
+    max-width: 100%;
+    background: white;
+    border-radius: 36px;
+    box-shadow: 0 20px 50px rgba(33,38,43,0.25), 0 2px 8px rgba(33,38,43,0.12);
+    overflow: hidden;
+    border: 6px solid var(--color-neutral-950);
+  }
+  .screens {
+    position: relative;
+    height: 700px;
+    overflow: hidden;
+  }
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: white;
+    display: flex;
+    flex-direction: column;
+    transition: transform .4s cubic-bezier(.32,.72,0,1);
+  }
+  #assessmentScreen { transform: translateX(0); z-index: 2; }
+  #formsListScreen { transform: translateX(100%); z-index: 1; }
+  .screens.show-forms #assessmentScreen { transform: translateX(-100%); }
+  .screens.show-forms #formsListScreen { transform: translateX(0); z-index: 2; }
+  .status-bar {
+    background: var(--color-teal-900);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 20px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .status-bar .icons { display: flex; gap: 5px; align-items: center; font-size: 12px; }
+
+  .app-header {
+    background: white;
+    color: var(--color-neutral-900);
+    padding: 12px 16px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--color-neutral-100);
+  }
+  .app-header .back { font-size: 20px; line-height: 1; color: var(--color-neutral-700); }
+  .app-header .titles { flex: 1; }
+  .app-header .titles .t1 { font-size: 15px; font-weight: 700; letter-spacing: 0.02em; color: var(--color-neutral-900); }
+  .app-header .titles .t2 { font-size: 12.5px; color: var(--color-neutral-500); margin-top: 1px; }
+  .save-btn {
+    background: var(--color-teal-900);
+    color: white;
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: var(--r-md);
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: transform .08s ease, opacity .15s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .save-btn:active { transform: scale(0.96); }
+  .save-btn:disabled { cursor: not-allowed; opacity: 0.4; }
+  .save-spinner {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.4); border-top-color: white;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .save-btn.loading .save-spinner { display: inline-block; }
+  .save-btn.loading .save-label { display: none; }
+
+  /* ---- audio transcribe banner ---- */
+  .permission-row {
+    background: var(--color-brand-50);
+    padding: 12px 16px 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .permission-icon { flex-shrink: 0; width: 15px; height: 15px; margin-top: 1px; }
+  .permission-icon svg { width: 100%; height: 100%; display: block; }
+  .permission-text { font-size: 12.5px; line-height: 1.4; color: var(--color-neutral-800); }
+
+  .banner {
+    background: var(--color-brand-50);
+    border-bottom: 1px solid var(--color-brand-100);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    transition: background .3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .banner-icon {
+    flex-shrink: 0; width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .banner-icon svg { width: 100%; height: 100%; }
+  .banner-text { flex: 1; min-width: 0; }
+  .banner-title {
+    font-size: 13px; font-weight: 700; color: var(--color-neutral-900);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .banner-sub { font-size: 11.5px; color: var(--color-neutral-500); margin-top: 1px; }
+  .banner-timer { font-size: 13px; font-weight: 600; color: var(--color-neutral-500); flex-shrink: 0; margin-right: 4px; font-variant-numeric: tabular-nums; }
+
+  .rec-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--color-danger-600);
+    display: inline-block; animation: blink 1s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+  .spinner-icon {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 2px solid var(--color-brand-200); border-top-color: var(--color-brand-700);
+    animation: spin 0.8s linear infinite; display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .mic-btn-wrap { flex-shrink: 0; position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+  .mic-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: none; cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+    position: relative; z-index: 2;
+    transition: background .2s ease, transform .1s ease;
+  }
+  .mic-btn svg { width: 100%; height: 100%; display: block; }
+  .mic-btn:active { transform: scale(0.92); }
+  .mic-btn.stop {
+    animation: stopBreathe 1.6s ease-in-out infinite;
+  }
+  @keyframes stopBreathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  .mic-btn.stop::before,
+  .mic-btn.stop::after {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: var(--color-danger-600);
+    opacity: 0.4;
+    filter: blur(2px);
+    animation: stopHalo 1.6s ease-out infinite;
+    z-index: -1;
+  }
+  .mic-btn.stop::after { animation-delay: 0.5s; }
+  @keyframes stopHalo {
+    0% { transform: scale(1); opacity: 0.4; }
+    100% { transform: scale(2.1); opacity: 0; }
+  }
+  .mic-btn.processing { cursor: default; }
+
+  /* ---- tabs ---- */
+  .tabs {
+    display: flex; align-items: center; gap: 22px;
+    padding: 12px 16px 0; border-bottom: 1px solid var(--color-neutral-100);
+    overflow-x: auto;
+  }
+  .tab {
+    font-size: 13.5px; font-weight: 600; color: var(--color-neutral-400);
+    padding-bottom: 10px; white-space: nowrap;
+    display: flex; align-items: center; gap: 6px;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: var(--color-teal-800); border-bottom-color: var(--color-teal-700); }
+  .tab-badge {
+    background: var(--color-brand-600); color: white; font-size: 10.5px; font-weight: 700;
+    min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--r-full);
+    display: inline-flex; align-items: center; justify-content: center;
+    transform: scale(0); transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .tab-badge.show { transform: scale(1); }
+
+  /* ---- form ---- */
+  .form-scroll { flex: 1; min-height: 0; overflow-y: auto; background: var(--color-neutral-50); }
+  .card-title {
+    background: white; font-size: 14.5px; font-weight: 700; padding: 14px 16px;
+    border-bottom: 1px solid var(--color-neutral-100);
+  }
+  .section-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--color-neutral-500);
+    padding: 12px 16px 6px; background: var(--color-neutral-50);
+  }
+  .field {
+    background: white; padding: 10px 16px; border-bottom: 1px solid var(--color-neutral-100);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    transition: background-color .5s ease;
+  }
+  .field.filled { background-color: var(--color-brand-100); }
+  .field.flash { animation: flashHighlight 0.9s ease; }
+  @keyframes flashHighlight {
+    0% { background-color: var(--color-brand-200); }
+    100% { background-color: var(--color-brand-100); }
+  }
+  .field-body { flex: 1; min-width: 0; }
+  .field-label { font-size: 12.5px; font-weight: 600; color: var(--color-teal-800); }
+  .field-value { font-size: 14.5px; color: var(--color-neutral-900); margin-top: 2px; min-height: 18px; }
+  .field-value.placeholder { color: var(--color-neutral-300); }
+  .field-value .typed-cursor { display:inline-block; width:1px; }
+  .chevron { color: var(--color-neutral-300); font-size: 16px; flex-shrink: 0; }
+
+  /* ---- toast ---- */
+  .toast {
+    position: absolute; left: 16px; right: 16px; bottom: 18px;
+    background: var(--color-neutral-950); color: white;
+    border-radius: var(--r-lg); padding: 12px 16px;
+    font-size: 13.5px; font-weight: 500;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    transform: translateY(80px); opacity: 0;
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .3s ease;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast .check {
+    width: 18px; height: 18px; border-radius: 50%; background: var(--color-success-500);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0;
+  }
+
+  .phone-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .back { cursor: pointer; }
+
+  /* ---- forms list screen ---- */
+  .app-nav-header {
+    background: var(--color-brand-700);
+    padding: 10px 16px 12px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .avatar-circle {
+    width: 30px; height: 30px; border-radius: 50%; background: white;
+    color: var(--color-brand-700); font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; flex-shrink: 0;
+  }
+  .notif-dot {
+    position: absolute; top: -4px; right: -5px;
+    background: var(--color-danger-600); color: white;
+    font-size: 9px; font-weight: 700; min-width: 15px; height: 15px;
+    border-radius: var(--r-full); display: flex; align-items: center; justify-content: center;
+    padding: 0 3px;
+  }
+  .nav-items { display: flex; gap: 16px; flex: 1; justify-content: flex-end; }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    color: rgba(255,255,255,0.75); font-size: 9.5px; font-weight: 600;
+  }
+  .nav-item.active { color: white; }
+  .nav-item .nav-icon { font-size: 16px; position: relative; }
+  .nav-item .notif-dot.small { top: -6px; right: -9px; min-width: 13px; height: 13px; font-size: 8px; }
+  .nav-more { color: rgba(255,255,255,0.75); font-size: 18px; align-self: flex-start; line-height: 1; }
+
+  .update-banner {
+    background: var(--color-brand-800); color: white; font-size: 12px; font-weight: 600;
+    padding: 9px 16px; display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .new-form-btn {
+    background: var(--color-brand-700); color: white; border: none;
+    font-size: 12.5px; font-weight: 700; padding: 9px 14px; border-radius: var(--r-md);
+    cursor: pointer; letter-spacing: 0.02em;
+  }
+  .new-form-btn:active { transform: scale(0.96); }
+
+  .forms-list { flex: 1; min-height: 0; overflow-y: auto; background: var(--color-neutral-100); display: flex; flex-direction: column; gap: 8px; }
+  .form-card { background: white; padding: 14px 16px 16px; }
+  .form-card-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .form-card-title { font-size: 14.5px; font-weight: 700; color: var(--color-neutral-900); line-height: 1.3; }
+  .form-card.just-saved .form-card-title { color: var(--color-brand-800); }
+  .expired-badge {
+    background: var(--color-danger-50); color: var(--color-danger-600); font-size: 10.5px; font-weight: 700;
+    padding: 3px 9px; border-radius: var(--r-full); white-space: nowrap; flex-shrink: 0;
+  }
+  .meta-row { display: flex; gap: 8px; font-size: 12.5px; margin-bottom: 4px; }
+  .meta-label { font-weight: 700; color: var(--color-neutral-800); min-width: 62px; flex-shrink: 0; letter-spacing: 0.02em; }
+  .meta-value { color: var(--color-neutral-600); }
+  .meta-value.expired-text { color: var(--color-danger-600); font-weight: 600; }
+
+  /* ---- unsaved-changes sheet ---- */
+  .sheet-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(33,38,43,0.45);
+    opacity: 0; pointer-events: none;
+    transition: opacity .25s ease;
+    z-index: 29;
+  }
+  .sheet-backdrop.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: white;
+    border-radius: 20px 20px 0 0;
+    padding: 12px 20px 22px;
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.18);
+    transform: translateY(100%);
+    transition: transform .3s cubic-bezier(.32,.72,0,1);
+    z-index: 30;
+  }
+  .sheet.show { transform: translateY(0); }
+  .sheet-handle {
+    width: 36px; height: 4px; border-radius: var(--r-full);
+    background: var(--color-neutral-200); margin: 0 auto 16px;
+  }
+  .sheet-close {
+    position: absolute; top: 12px; right: 14px;
+    font-size: 20px; line-height: 1; color: var(--color-neutral-400);
+    background: none; border: none; cursor: pointer; padding: 4px;
+  }
+  .sheet-message {
+    font-size: 14.5px; line-height: 1.5; color: var(--color-neutral-900);
+    margin: 4px 24px 20px 0;
+  }
+  .sheet-btn {
+    width: 100%; padding: 13px; border-radius: var(--r-lg);
+    font-size: 14.5px; font-weight: 700; cursor: pointer;
+    transition: transform .08s ease, background .15s ease;
+  }
+  .sheet-btn:active { transform: scale(0.98); }
+  .sheet-btn.primary {
+    background: var(--color-brand-700); color: white; border: none; margin-bottom: 10px;
+  }
+  .sheet-btn.discard {
+    background: white; color: var(--color-danger-600);
+    border: 1.5px solid var(--color-neutral-200); font-weight: 600;
+  }
+  .sheet-btn.discard:active { background: var(--color-danger-50); }
+
+  .controls-note {
+    max-width: 390px; width: 100%; text-align: center; font-size: 12.5px; color: var(--color-neutral-500);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="proto-intro">
+    <div class="eyebrow">Prototype · Forms — Audio Transcribe</div>
+    <h2>Voice-to-form: microinteractions + copy pass</h2>
+    <p>Today's audio transcribe flow works, but it's silent about what's happening at each step and the copy is a little rough. This prototype adds motion (pulsing record state, spinner, staggered field fill, save toast) and tightens the banner copy so users always know what state they're in.</p>
+
+    <h3>What's new</h3>
+    <ul>
+      <li>Pulsing ring + blinking dot while recording, with a live timer</li>
+      <li>Spinner + clearer copy during processing</li>
+      <li>Fields animate in with a staggered highlight as the transcript fills the form, and tab badges count up live</li>
+      <li>A brief "Transcription complete" success beat before the banner resets, so it doesn't just vanish</li>
+      <li>Tapping back with unsaved dictated changes shows a confirmation sheet, biased toward "Keep editing" over discarding</li>
+      <li>Save now shows a loading state, then navigates back to the Forms list with a "Form saved" confirmation banner — matching the real app's pattern</li>
+    </ul>
+
+    <h3>Try this</h3>
+    <ol>
+      <li>Tap the blue mic button to start "recording" — watch the pulse + timer</li>
+      <li>Tap the red stop button — watch processing, then the form fill itself in</li>
+      <li>Tap the back arrow before saving to see the unsaved-changes sheet</li>
+      <li>Tap <strong>SAVE</strong> to see the loading state and the trip back to the Forms list with the confirmation banner</li>
+    </ol>
+
+    <div class="copy-diff">
+      <table>
+        <tr><th>State</th><th>Before</th><th>After</th></tr>
+        <tr><td>Idle</td><td class="old">Click Mic start speaking</td><td class="new">Tap the mic to start speaking</td></tr>
+        <tr><td>Listening</td><td class="old">Click Stop when you are done</td><td class="new">Tap stop when you're finished</td></tr>
+        <tr><td>Processing</td><td class="old">Just a moment we are working on it</td><td class="new">Analyzing your recording</td></tr>
+        <tr><td>Complete</td><td class="old">(no equivalent state)</td><td class="new">Updated from your recording</td></tr>
+      </table>
+    </div>
+
+    <div class="feedback">
+      💬 Looking for feedback on: does the success beat before reset feel necessary, or is it one step too many? Is the staggered field-fill too slow/fast to read?
+    </div>
+  </div>
+
+  <div class="phone">
+   <div class="screens" id="screens">
+    <div class="screen" id="assessmentScreen">
+    <div class="status-bar">
+      <span id="clock">11:15</span>
+      <span class="icons">📍 5G <span style="letter-spacing:1px;">▂▄▆█</span> 🔋93</span>
+    </div>
+
+    <div class="app-header">
+      <span class="back" id="backBtn" onclick="handleBack()">←</span>
+      <div class="titles">
+        <div class="t1">ASSESSMENT COPY</div>
+        <div class="t2">Luke Skywalker &bull; Client</div>
+      </div>
+      <button class="save-btn" id="saveBtn" onclick="handleSave()">
+        <span class="save-spinner"></span>
+        <span class="save-label">SAVE</span>
+      </button>
+    </div>
+
+    <div class="phone-body">
+      <div class="permission-row" id="permissionRow">
+        <div class="permission-icon">
+          <svg viewBox="17.5 14.5 15 15" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M25 25.75C25.2125 25.75 25.3906 25.6781 25.5344 25.5344C25.6781 25.3906 25.75 25.2125 25.75 25V22C25.75 21.7875 25.6781 21.6094 25.5344 21.4656C25.3906 21.3219 25.2125 21.25 25 21.25C24.7875 21.25 24.6094 21.3219 24.4656 21.4656C24.3219 21.6094 24.25 21.7875 24.25 22V25C24.25 25.2125 24.3219 25.3906 24.4656 25.5344C24.6094 25.6781 24.7875 25.75 25 25.75ZM25 19.75C25.2125 19.75 25.3906 19.6781 25.5344 19.5344C25.6781 19.3906 25.75 19.2125 25.75 19C25.75 18.7875 25.6781 18.6094 25.5344 18.4656C25.3906 18.3219 25.2125 18.25 25 18.25C24.7875 18.25 24.6094 18.3219 24.4656 18.4656C24.3219 18.6094 24.25 18.7875 24.25 19C24.25 19.2125 24.3219 19.3906 24.4656 19.5344C24.6094 19.6781 24.7875 19.75 25 19.75ZM25 29.5C23.9625 29.5 22.9875 29.3031 22.075 28.9094C21.1625 28.5156 20.3688 27.9813 19.6938 27.3063C19.0188 26.6313 18.4844 25.8375 18.0906 24.925C17.6969 24.0125 17.5 23.0375 17.5 22C17.5 20.9625 17.6969 19.9875 18.0906 19.075C18.4844 18.1625 19.0188 17.3688 19.6938 16.6938C20.3688 16.0188 21.1625 15.4844 22.075 15.0906C22.9875 14.6969 23.9625 14.5 25 14.5C26.0375 14.5 27.0125 14.6969 27.925 15.0906C28.8375 15.4844 29.6313 16.0188 30.3063 16.6938C30.9813 17.3688 31.5156 18.1625 31.9094 19.075C32.3031 19.9875 32.5 20.9625 32.5 22C32.5 23.0375 32.3031 24.0125 31.9094 24.925C31.5156 25.8375 30.9813 26.6313 30.3063 27.3063C29.6313 27.9813 28.8375 28.5156 27.925 28.9094C27.0125 29.3031 26.0375 29.5 25 29.5ZM25 28C26.675 28 28.0938 27.4188 29.2563 26.2563C30.4188 25.0938 31 23.675 31 22C31 20.325 30.4188 18.9062 29.2563 17.7438C28.0938 16.5813 26.675 16 25 16C23.325 16 21.9062 16.5813 20.7438 17.7438C19.5813 18.9062 19 20.325 19 22C19 23.675 19.5813 25.0938 20.7438 26.2563C21.9062 27.4188 23.325 28 25 28Z" fill="#1976D2"/></svg>
+        </div>
+        <div class="permission-text">Please tell the client that this conversation will be recorded before you begin.</div>
+      </div>
+
+      <div class="banner state-idle" id="banner">
+        <div class="banner-icon" id="bannerIcon"></div>
+        <div class="banner-text">
+          <div class="banner-title" id="bannerTitle">Audio Transcribe</div>
+          <div class="banner-sub" id="bannerSub">Tap the mic to start speaking</div>
+        </div>
+        <span class="banner-timer" id="bannerTimer" style="display:none;">0:00</span>
+        <div class="mic-btn-wrap">
+          <button class="mic-btn" id="micBtn" onclick="handleMic()"></button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active">Client Information <span class="tab-badge" id="badge1">0</span></div>
+        <div class="tab">Responsible Parties <span class="tab-badge" id="badge2">0</span></div>
+        <div class="tab" style="color:var(--color-neutral-200);">He...</div>
+      </div>
+
+      <div class="form-scroll">
+        <div class="card-title">Client Information</div>
+        <div class="section-label">PERSONAL INFORMATION</div>
+
+        <div class="field" data-field="title">
+          <div class="field-body">
+            <div class="field-label">Title</div>
+            <div class="field-value placeholder" data-target="Mr.">&nbsp;</div>
+          </div>
+        </div>
+        <div class="field" data-field="first">
+          <div class="field-body">
+            <div class="field-label">First Name</div>
+            <div class="field-value">Luke</div>
+          </div>
+        </div>
+        <div class="field" data-field="last">
+          <div class="field-body">
+            <div class="field-label">Last Name</div>
+            <div class="field-value">Skywalker</div>
+          </div>
+        </div>
+        <div class="field" data-field="goesby">
+          <div class="field-body">
+            <div class="field-label">Goes By</div>
+            <div class="field-value placeholder">&nbsp;</div>
+          </div>
+        </div>
+        <div class="field" data-field="birthdate">
+          <div class="field-body">
+            <div class="field-label">Birth Date</div>
+            <div class="field-value">May 18, 2004&nbsp;&nbsp;(Age 22)</div>
+          </div>
+        </div>
+        <div class="field" data-field="gender">
+          <div class="field-body">
+            <div class="field-label">Gender</div>
+            <div class="field-value">Male</div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+
+        <div class="section-label">CONTACT INFORMATION</div>
+        <div class="field" data-field="line1">
+          <div class="field-body">
+            <div class="field-label">Line 1</div>
+            <div class="field-value">3587 hiland dr</div>
+          </div>
+        </div>
+        <div class="field" data-field="line2">
+          <div class="field-body">
+            <div class="field-label">Line 2</div>
+            <div class="field-value placeholder">&nbsp;</div>
+          </div>
+        </div>
+        <div class="field" data-field="city">
+          <div class="field-body">
+            <div class="field-label">City</div>
+            <div class="field-value" data-target="waco">&nbsp;</div>
+          </div>
+        </div>
+        <div class="field" data-field="state">
+          <div class="field-body">
+            <div class="field-label">State</div>
+            <div class="field-value">Texas</div>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-backdrop" id="sheetBackdrop" onclick="hideSheet()"></div>
+    <div class="sheet" id="unsavedSheet">
+      <div class="sheet-handle"></div>
+      <button class="sheet-close" onclick="hideSheet()">&times;</button>
+      <div class="sheet-message" id="sheetMessage">Your voice transcription hasn't been saved yet. If you leave now, those changes will be lost.</div>
+      <button class="sheet-btn primary" id="sheetPrimaryBtn">Keep editing</button>
+      <button class="sheet-btn discard" id="sheetSecondaryBtn">Discard &amp; leave</button>
+    </div>
+    </div>
+
+    <div class="screen" id="formsListScreen">
+      <div class="status-bar">
+        <span>12:51</span>
+        <span class="icons"><span style="letter-spacing:1px;">▂▄▆█</span> 📶 🔋95</span>
+      </div>
+
+      <div class="app-nav-header">
+        <div class="avatar-circle">1<span class="notif-dot">18</span></div>
+        <div class="nav-items">
+          <div class="nav-item"><span class="nav-icon">⌂</span><span>Home</span></div>
+          <div class="nav-item active"><span class="nav-icon">👤</span><span>People</span></div>
+          <div class="nav-item"><span class="nav-icon">💬<span class="notif-dot small">1</span></span><span>Chat</span></div>
+          <div class="nav-item"><span class="nav-icon">✓</span><span>Tasks</span></div>
+        </div>
+        <span class="nav-more">⋮</span>
+      </div>
+
+      <div class="update-banner"><span>UPDATE to version 3.46.0</span><span>›</span></div>
+
+      <div class="app-header forms-header">
+        <span class="back" onclick="goToAssessment()">←</span>
+        <div class="titles">
+          <div class="t1">Forms</div>
+          <div class="t2">Abdul Ali &bull; Client</div>
+        </div>
+        <button class="new-form-btn">NEW FORM</button>
+      </div>
+
+      <div class="forms-list">
+        <div class="form-card just-saved" id="savedFormCard">
+          <div class="form-card-row">
+            <div class="form-card-title">Assessment Copy</div>
+          </div>
+          <div class="meta-row"><span class="meta-label">STATUS</span><span class="meta-value">Completed</span></div>
+          <div class="meta-row"><span class="meta-label">MODIFIED</span><span class="meta-value">Just now by Jihwan Kim</span></div>
+        </div>
+
+        <div class="form-card">
+          <div class="form-card-row">
+            <div class="form-card-title">*Your Custom Assessment*</div>
+          </div>
+          <div class="meta-row"><span class="meta-label">STATUS</span><span class="meta-value">None</span></div>
+          <div class="meta-row"><span class="meta-label">EXPIRES</span><span class="meta-value">Sep 04</span></div>
+          <div class="meta-row"><span class="meta-label">CREATED</span><span class="meta-value">Jul 06 3:51PM by Jihwan Kim</span></div>
+          <div class="meta-row"><span class="meta-label">MODIFIED</span><span class="meta-value">Jul 06 3:51PM by Jihwan Kim</span></div>
+        </div>
+
+        <div class="form-card">
+          <div class="form-card-row">
+            <div class="form-card-title">*Your Custom Assessment*</div>
+            <div class="expired-badge">EXPIRED</div>
+          </div>
+          <div class="meta-row"><span class="meta-label">STATUS</span><span class="meta-value">In progress</span></div>
+          <div class="meta-row"><span class="meta-label">EXPIRES</span><span class="meta-value expired-text">May 17</span></div>
+          <div class="meta-row"><span class="meta-label">CREATED</span><span class="meta-value">Mar 18 4:26PM by AxisCare Support</span></div>
+          <div class="meta-row"><span class="meta-label">MODIFIED</span><span class="meta-value">Mar 18 4:26PM by AxisCare Support</span></div>
+        </div>
+
+        <div class="form-card">
+          <div class="form-card-row">
+            <div class="form-card-title">Case Manager Assessment</div>
+            <div class="expired-badge">EXPIRED</div>
+          </div>
+          <div class="meta-row"><span class="meta-label">STATUS</span><span class="meta-value">In progress</span></div>
+          <div class="meta-row"><span class="meta-label">EXPIRES</span><span class="meta-value expired-text">Sep 27 2025</span></div>
+          <div class="meta-row"><span class="meta-label">CREATED</span><span class="meta-value">Jul 29 2025 3:13PM by AxisCare Support</span></div>
+          <div class="meta-row"><span class="meta-label">MODIFIED</span><span class="meta-value">Jul 29 2025 3:13PM by AxisCare Support</span></div>
+        </div>
+      </div>
+
+      <div class="toast" id="savedBanner">
+        <span class="check">✓</span>
+        <span>Form saved</span>
+      </div>
+    </div>
+   </div>
+  </div>
+
+  <div class="controls-note">Micro-interaction demo — the transcript content is scripted, not real speech-to-text.</div>
+</div>
+
+<script>
+let state = 'idle'; // idle | recording | processing | success
+let timerInterval = null;
+let processingTimeout = null;
+let elapsedSec = 0;
+let hasUnsavedChanges = false;
+let permissionAcknowledged = false;
+
+const banner = document.getElementById('banner');
+const bannerIcon = document.getElementById('bannerIcon');
+const bannerTitle = document.getElementById('bannerTitle');
+const bannerSub = document.getElementById('bannerSub');
+const bannerTimer = document.getElementById('bannerTimer');
+const micBtn = document.getElementById('micBtn');
+const saveBtn = document.getElementById('saveBtn');
+const permissionRow = document.getElementById('permissionRow');
+const backBtn = document.getElementById('backBtn');
+const screensWrap = document.getElementById('screens');
+
+const SPARKLE_ICON_IDLE = `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14.3297 6.00014L14.9222 4.68764L16.2347 4.09514C16.5272 3.96014 16.5272 3.54764 16.2347 3.41264L14.9222 2.82014L14.3297 1.50014C14.1947 1.20764 13.7822 1.20764 13.6472 1.50014L13.0547 2.81264L11.7347 3.40514C11.4422 3.54014 11.4422 3.95264 11.7347 4.08764L13.0472 4.68014L13.6397 6.00014C13.7747 6.29264 14.1947 6.29264 14.3297 6.00014ZM8.35969 7.12514L7.16719 4.50014C6.90469 3.91514 6.06469 3.91514 5.80219 4.50014L4.60969 7.12514L1.98469 8.31764C1.39969 8.58764 1.39969 9.42014 1.98469 9.68264L4.60969 10.8751L5.80219 13.5001C6.07219 14.0851 6.90469 14.0851 7.16719 13.5001L8.35969 10.8751L10.9847 9.68264C11.5697 9.41264 11.5697 8.58014 10.9847 8.31764L8.35969 7.12514ZM13.6397 12.0001L13.0472 13.3126L11.7347 13.9051C11.4422 14.0401 11.4422 14.4526 11.7347 14.5876L13.0472 15.1801L13.6397 16.5001C13.7747 16.7926 14.1872 16.7926 14.3222 16.5001L14.9147 15.1876L16.2347 14.5951C16.5272 14.4601 16.5272 14.0476 16.2347 13.9126L14.9222 13.3201L14.3297 12.0001C14.1947 11.7076 13.7747 11.7076 13.6397 12.0001Z" fill="#363D43"/></svg>`;
+const SPARKLE_ICON_SUCCESS = `<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14.3296 6.00014L14.9221 4.68764L16.2346 4.09514C16.5271 3.96014 16.5271 3.54764 16.2346 3.41264L14.9221 2.82014L14.3296 1.50014C14.1946 1.20764 13.7821 1.20764 13.6471 1.50014L13.0546 2.81264L11.7346 3.40514C11.4421 3.54014 11.4421 3.95264 11.7346 4.08764L13.0471 4.68014L13.6396 6.00014C13.7746 6.29264 14.1946 6.29264 14.3296 6.00014ZM8.35965 7.12514L7.16715 4.50014C6.90465 3.91514 6.06465 3.91514 5.80215 4.50014L4.60965 7.12514L1.98465 8.31764C1.39965 8.58764 1.39965 9.42014 1.98465 9.68264L4.60965 10.8751L5.80215 13.5001C6.07215 14.0851 6.90465 14.0851 7.16715 13.5001L8.35965 10.8751L10.9846 9.68264C11.5696 9.41264 11.5696 8.58014 10.9846 8.31764L8.35965 7.12514ZM13.6396 12.0001L13.0471 13.3126L11.7346 13.9051C11.4421 14.0401 11.4421 14.4526 11.7346 14.5876L13.0471 15.1801L13.6396 16.5001C13.7746 16.7926 14.1871 16.7926 14.3221 16.5001L14.9146 15.1876L16.2346 14.5951C16.5271 14.4601 16.5271 14.0476 16.2346 13.9126L14.9221 13.3201L14.3296 12.0001C14.1946 11.7076 13.7746 11.7076 13.6396 12.0001Z" fill="url(#sparkleWaveGradient)"/><defs><linearGradient id="sparkleWaveGradient" x1="12.5" y1="19.5002" x2="7" y2="-0.999755" gradientUnits="userSpaceOnUse"><animateTransform attributeName="gradientTransform" type="translate" values="-6 6; 6 -6; -6 6" dur="1.8s" repeatCount="indefinite"/><stop offset="0.136227" stop-color="#3CB8D4"/><stop offset="0.792035" stop-color="#FFB704"/></linearGradient></defs></svg>`;
+const MIC_ICON_IDLE = `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="0.5" y="0.5" width="47" height="47" rx="23.5" fill="white"/><rect x="0.5" y="0.5" width="47" height="47" rx="23.5" stroke="#1976D2"/><path d="M23.9987 26.9165C25.9354 26.9165 27.4987 25.3532 27.4987 23.4165V16.4165C27.4987 14.4798 25.9354 12.9165 23.9987 12.9165C22.0621 12.9165 20.4987 14.4798 20.4987 16.4165V23.4165C20.4987 25.3532 22.0621 26.9165 23.9987 26.9165ZM30.8937 23.4165C30.3221 23.4165 29.8437 23.8365 29.7504 24.4082C29.2721 27.1498 26.8804 29.2498 23.9987 29.2498C21.1171 29.2498 18.7254 27.1498 18.2471 24.4082C18.1537 23.8365 17.6754 23.4165 17.1037 23.4165C16.3921 23.4165 15.8321 24.0465 15.9371 24.7465C16.5087 28.2465 19.3087 30.9882 22.8321 31.4898V33.9165C22.8321 34.5582 23.3571 35.0832 23.9987 35.0832C24.6404 35.0832 25.1654 34.5582 25.1654 33.9165V31.4898C28.6887 30.9882 31.4887 28.2465 32.0604 24.7465C32.1771 24.0465 31.6054 23.4165 30.8937 23.4165Z" fill="#1976D2"/></svg>`;
+const MIC_ICON_PROCESSING = `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="0.5" y="0.5" width="47" height="47" rx="23.5" fill="white"/><rect x="0.5" y="0.5" width="47" height="47" rx="23.5" stroke="#DBDBE2"/><path d="M23.9988 26.9165C25.9355 26.9165 27.4988 25.3532 27.4988 23.4165V16.4165C27.4988 14.4798 25.9355 12.9165 23.9988 12.9165C22.0621 12.9165 20.4988 14.4798 20.4988 16.4165V23.4165C20.4988 25.3532 22.0621 26.9165 23.9988 26.9165ZM30.8938 23.4165C30.3221 23.4165 29.8438 23.8365 29.7505 24.4082C29.2721 27.1498 26.8805 29.2498 23.9988 29.2498C21.1171 29.2498 18.7255 27.1498 18.2471 24.4082C18.1538 23.8365 17.6755 23.4165 17.1038 23.4165C16.3921 23.4165 15.8321 24.0465 15.9371 24.7465C16.5088 28.2465 19.3088 30.9882 22.8321 31.4898V33.9165C22.8321 34.5582 23.3571 35.0832 23.9988 35.0832C24.6405 35.0832 25.1655 34.5582 25.1655 33.9165V31.4898C28.6888 30.9882 31.4888 28.2465 32.0605 24.7465C32.1771 24.0465 31.6055 23.4165 30.8938 23.4165Z" fill="#C2C3CE"/></svg>`;
+const STOP_BTN_SVG = `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="24" fill="#D3302F"/><path d="M18.6667 16H29.3333C30.8 16 32 17.2 32 18.6667V29.3333C32 30.8 30.8 32 29.3333 32H18.6667C17.2 32 16 30.8 16 29.3333V18.6667C16 17.2 17.2 16 18.6667 16Z" fill="white"/></svg>`;
+
+bannerIcon.innerHTML = SPARKLE_ICON_IDLE;
+micBtn.innerHTML = MIC_ICON_IDLE;
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = s % 60;
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+function handleMic() {
+  if (state === 'idle' || state === 'success') {
+    startRecording();
+  } else if (state === 'recording') {
+    stopRecording();
+  }
+}
+
+function startRecording() {
+  state = 'recording';
+  elapsedSec = 0;
+  saveBtn.disabled = true;
+  permissionRow.style.display = 'none';
+  banner.className = 'banner state-recording';
+  bannerIcon.innerHTML = '<span class="rec-dot"></span>';
+  bannerTitle.textContent = 'Listening…';
+  bannerSub.textContent = "Tap stop when you're finished";
+  bannerTimer.style.display = 'inline';
+  bannerTimer.textContent = '0:00';
+  micBtn.innerHTML = STOP_BTN_SVG;
+  micBtn.classList.add('stop');
+
+  timerInterval = setInterval(() => {
+    elapsedSec++;
+    bannerTimer.textContent = fmtTime(elapsedSec);
+  }, 1000);
+}
+
+function stopRecording() {
+  clearInterval(timerInterval);
+  startProcessing();
+}
+
+function startProcessing() {
+  state = 'processing';
+  banner.className = 'banner state-processing';
+  bannerIcon.innerHTML = '<span class="spinner-icon"></span>';
+  bannerTitle.textContent = 'Processing…';
+  bannerSub.textContent = 'Analyzing your recording';
+  micBtn.innerHTML = MIC_ICON_PROCESSING;
+  micBtn.classList.remove('stop');
+  micBtn.classList.add('processing');
+  micBtn.disabled = true;
+  saveBtn.disabled = true;
+
+  processingTimeout = setTimeout(() => {
+    showSuccessBeat();
+    fillForm();
+  }, 1800);
+}
+
+const FILL_ORDER = ['title', 'first', 'last', 'birthdate', 'line1', 'city'];
+const FILL_VALUES = { title: 'Mr.', city: 'waco' };
+
+function fillForm() {
+  hasUnsavedChanges = true;
+  permissionAcknowledged = true;
+  FILL_ORDER.forEach((key, i) => {
+    setTimeout(() => {
+      const el = document.querySelector(`.field[data-field="${key}"]`);
+      el.classList.add('filled', 'flash');
+      const valueEl = el.querySelector('.field-value');
+      if (FILL_VALUES[key]) {
+        valueEl.textContent = FILL_VALUES[key];
+        valueEl.classList.remove('placeholder');
+      }
+    }, i * 180);
+  });
+
+  setTimeout(() => {
+    animateBadge('badge1', 12);
+    animateBadge('badge2', 20);
+  }, FILL_ORDER.length * 180 + 200);
+
+  setTimeout(() => {
+    resetBanner();
+  }, FILL_ORDER.length * 180 + 2200);
+}
+
+function showSuccessBeat() {
+  state = 'success';
+  banner.className = 'banner state-success';
+  bannerIcon.innerHTML = SPARKLE_ICON_SUCCESS;
+  bannerTitle.textContent = 'Transcription complete';
+  bannerSub.textContent = 'Updated from your recording';
+  bannerTimer.style.display = 'none';
+  micBtn.classList.remove('stop', 'processing');
+  micBtn.innerHTML = MIC_ICON_IDLE;
+  micBtn.disabled = false;
+  saveBtn.disabled = false;
+}
+
+function resetBanner() {
+  state = 'idle';
+  permissionRow.style.display = permissionAcknowledged ? 'none' : 'flex';
+  banner.className = 'banner state-idle';
+  bannerIcon.innerHTML = SPARKLE_ICON_IDLE;
+  bannerTitle.textContent = 'Audio Transcribe';
+  bannerSub.textContent = 'Tap the mic to start speaking';
+  bannerTimer.style.display = 'none';
+  micBtn.classList.remove('stop', 'processing');
+  micBtn.innerHTML = MIC_ICON_IDLE;
+  micBtn.disabled = false;
+  saveBtn.disabled = false;
+}
+
+function animateBadge(id, target) {
+  const el = document.getElementById(id);
+  el.classList.add('show');
+  let n = 0;
+  const step = Math.max(1, Math.round(target / 12));
+  const iv = setInterval(() => {
+    n = Math.min(target, n + step);
+    el.textContent = n;
+    if (n >= target) clearInterval(iv);
+  }, 30);
+}
+
+function handleSave() {
+  if (saveBtn.classList.contains('loading')) return;
+  saveBtn.classList.add('loading');
+  saveBtn.disabled = true;
+
+  setTimeout(() => {
+    saveBtn.classList.remove('loading');
+    saveBtn.disabled = false;
+    hasUnsavedChanges = false;
+    goToFormsList();
+
+    setTimeout(() => {
+      const banner = document.getElementById('savedBanner');
+      banner.classList.add('show');
+      setTimeout(() => banner.classList.remove('show'), 2600);
+    }, 450);
+  }, 900);
+}
+
+function goToFormsList() {
+  screensWrap.classList.add('show-forms');
+}
+
+function goToAssessment() {
+  permissionAcknowledged = false;
+  if (state === 'idle') permissionRow.style.display = 'flex';
+  screensWrap.classList.remove('show-forms');
+}
+
+const sheetBackdrop = document.getElementById('sheetBackdrop');
+const unsavedSheet = document.getElementById('unsavedSheet');
+const sheetMessage = document.getElementById('sheetMessage');
+const sheetPrimaryBtn = document.getElementById('sheetPrimaryBtn');
+const sheetSecondaryBtn = document.getElementById('sheetSecondaryBtn');
+
+function handleBack() {
+  if (state === 'recording' || state === 'processing') {
+    openSheet({
+      message: "Still working on your recording. If you leave now, we'll stop and it won't be added to the form.",
+      primaryLabel: 'Stay here',
+      primaryAction: hideSheet,
+      secondaryLabel: 'Leave anyway',
+      secondaryAction: leaveWhileWorking
+    });
+  } else if (hasUnsavedChanges) {
+    openSheet({
+      message: "Your voice transcription hasn't been saved yet. If you leave now, those changes will be lost.",
+      primaryLabel: 'Keep editing',
+      primaryAction: hideSheet,
+      secondaryLabel: 'Discard & leave',
+      secondaryAction: discardChanges
+    });
+  } else {
+    backBtn.style.transform = 'scale(0.85)';
+    setTimeout(() => { backBtn.style.transform = ''; }, 150);
+  }
+}
+
+function openSheet({ message, primaryLabel, primaryAction, secondaryLabel, secondaryAction }) {
+  sheetMessage.textContent = message;
+  sheetPrimaryBtn.textContent = primaryLabel;
+  sheetPrimaryBtn.onclick = primaryAction;
+  sheetSecondaryBtn.textContent = secondaryLabel;
+  sheetSecondaryBtn.onclick = secondaryAction;
+  sheetBackdrop.classList.add('show');
+  unsavedSheet.classList.add('show');
+}
+
+function hideSheet() {
+  sheetBackdrop.classList.remove('show');
+  unsavedSheet.classList.remove('show');
+}
+
+function leaveWhileWorking() {
+  clearInterval(timerInterval);
+  clearTimeout(processingTimeout);
+  resetBanner();
+  hideSheet();
+  goToFormsList();
+}
+
+function discardChanges() {
+  FILL_ORDER.forEach(key => {
+    const el = document.querySelector(`.field[data-field="${key}"]`);
+    el.classList.remove('filled', 'flash');
+    const valueEl = el.querySelector('.field-value');
+    if (FILL_VALUES[key]) {
+      valueEl.textContent = '';
+      valueEl.classList.add('placeholder');
+    }
+  });
+  ['badge1', 'badge2'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('show');
+    el.textContent = '0';
+  });
+  hasUnsavedChanges = false;
+  hideSheet();
+}
+</script>
+</body>
+</html>
